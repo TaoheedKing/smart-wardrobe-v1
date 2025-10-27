@@ -1,0 +1,99 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String   @map("password_hash")
+  firstName     String   @map("first_name")
+  lastName      String   @map("last_name")
+  location      String?  @default("New York")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  clothingItems ClothingItem[]
+  outfits       Outfit[]
+  recommendations WeatherRecommendation[]
+
+  @@map("users")
+}
+
+model ClothingItem {
+  id                  String   @id @default(uuid())
+  userId              String   @map("user_id")
+  name                String
+  category            String   // tops, bottoms, shoes, accessories, outerwear
+  color               String
+  season              String   // summer, winter, spring, fall, all-season
+  weatherSuitability  String   @map("weather_suitability") // hot, warm, cool, cold, rainy
+  imageUrl            String?  @map("image_url")
+  brand               String?
+  purchaseDate        DateTime? @map("purchase_date")
+  notes               String?
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  outfitItems         OutfitItem[]
+
+  @@index([userId])
+  @@index([category])
+  @@index([season])
+  @@map("clothing_items")
+}
+
+model Outfit {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  name      String
+  occasion  String   // casual, formal, work, sport, party
+  season    String   // summer, winter, spring, fall, all-season
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     OutfitItem[]
+  recommendations WeatherRecommendation[]
+
+  @@index([userId])
+  @@map("outfits")
+}
+
+model OutfitItem {
+  id              String   @id @default(uuid())
+  outfitId        String   @map("outfit_id")
+  clothingItemId  String   @map("clothing_item_id")
+  position        String   // top, bottom, shoes, accessory, outerwear
+
+  outfit          Outfit   @relation(fields: [outfitId], references: [id], onDelete: Cascade)
+  clothingItem    ClothingItem @relation(fields: [clothingItemId], references: [id], onDelete: Cascade)
+
+  @@index([outfitId])
+  @@map("outfit_items")
+}
+
+model WeatherRecommendation {
+  id                    String   @id @default(uuid())
+  userId                String   @map("user_id")
+  date                  DateTime
+  temperature           Float
+  weatherCondition      String   @map("weather_condition")
+  recommendedOutfitId   String?  @map("recommended_outfit_id")
+  suggestedItems        Json     @map("suggested_items") // Array of clothing item IDs
+  createdAt             DateTime @default(now()) @map("created_at")
+
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  recommendedOutfit     Outfit?  @relation(fields: [recommendedOutfitId], references: [id], onDelete: SetNull)
+
+  @@index([userId, date])
+  @@map("weather_recommendations")
+}
